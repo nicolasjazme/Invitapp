@@ -78,7 +78,9 @@ Route::middleware(['auth.custom'])->group(function () {
         Route::post('/eventos/nuevo', [EventController::class, 'store'])->name('events.store');
         Route::get('/eventos/{id}/editar', [EventController::class, 'edit'])->name('events.edit');
         Route::put('/eventos/{id}', [EventController::class, 'update'])->name('events.update');
+        Route::delete('/eventos/{id}', [EventController::class, 'destroy'])->name('events.destroy');
 
+        
         // Gestión de Invitados y Envío de Recordatorios por Evento
         Route::get('/invitados', [HostController::class, 'invitadosIndex'])->name('guests.index');
         Route::post('/invitados', [HostController::class, 'invitadosStore'])->name('guests.store');

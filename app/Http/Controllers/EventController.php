@@ -277,6 +277,52 @@ class EventController extends Controller
         }
     }
 
+
+    /**
+     * 9. DESTROY: Elimina un evento creado por el anfitrión
+     */
+    public function destroy($id)
+    {
+        $token = Session::get('token_jwt');
+
+        if (!$token) {
+            Session::forget(['usuario_logueado', 'token_jwt', 'evento_activo']);
+            return redirect('/login')->with('error', 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.');
+        }
+
+        try {
+            $response = Http::withToken($token)
+                ->timeout(5)
+                ->delete("http://localhost:3000/api/eventos/{$id}");
+
+            if ($response->successful()) {
+                $eventoActivo = Session::get('evento_activo');
+                $idActivo = $eventoActivo['_id'] ?? $eventoActivo['id'] ?? null;
+
+                if ($idActivo && (string) $idActivo === (string) $id) {
+                    Session::forget('evento_activo');
+                    Session::save();
+                }
+
+                return redirect()->route('anfitrion.mis_eventos')->with('success', 'Evento eliminado con éxito.');
+            }
+
+            if ($response->status() === 401) {
+                Session::forget(['usuario_logueado', 'token_jwt', 'evento_activo']);
+                return redirect('/login')->with('error', 'Tu sesión ha expirado. Por favor ingresa de nuevo.');
+            }
+
+            $errorMsg = $response->json('mensaje')
+                ?? $response->json('message')
+                ?? $response->json('error')
+                ?? 'No se pudo eliminar el evento.';
+
+            return back()->with('error', $errorMsg);
+        } catch (\Exception $e) {
+            return back()->with('error', 'Error al conectar con el servidor backend (Node.js).');
+        }
+    }
+
     /**
      * AUXILIAR: Paleta de color según el tipo de celebración
      */
