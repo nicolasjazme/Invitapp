@@ -80,23 +80,23 @@
                     @endif
                     
                     @php
-    $eventoActivo = session('evento_activo') ?? \Illuminate\Support\Facades\Session::get('evento_activo');
-    $idAjustes = $eventoId
-        ?? ($eventoActivo['_id'] ?? $eventoActivo['id'] ?? ($eventoActivo['evento']['_id'] ?? ($eventoActivo['evento']['id'] ?? null)));
-@endphp
+                        $eventoSession = session('evento_activo') ?? \Illuminate\Support\Facades\Session::get('evento_activo') ?? [];
+                        $idAjustes = $eventoId
+                            ?: ($eventoSession['_id'] ?? $eventoSession['id'] ?? ($eventoSession['evento']['_id'] ?? ($eventoSession['evento']['id'] ?? null)));
+                    @endphp
 
-@if($idAjustes)
-    {{-- Editar / Ajustes --}}
-    <a href="{{ route('anfitrion.events.edit', $idAjustes) }}" class="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-4 rounded-2xl transition-all shadow-md hover:-translate-y-1 active:scale-95">
-        <span class="text-xl">🛠️</span> Ajustes
-    </a>
-@else
-    {{-- Editar / Ajustes (sin evento activo) --}}
-    <a href="{{ route('anfitrion.mis_eventos') }}" class="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-4 rounded-2xl transition-all shadow-md hover:-translate-y-1 active:scale-95">
-        <span class="text-xl">🛠️</span> Ajustes
-    </a>
-@endif
-</div>
+                    @if(!empty($idAjustes))
+                        {{-- Editar / Ajustes --}}
+                        <a href="{{ route('anfitrion.events.edit', $idAjustes) }}" class="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-4 rounded-2xl transition-all shadow-md hover:-translate-y-1 active:scale-95">
+                            <span class="text-xl">🛠️</span> Ajustes
+                        </a>
+                    @else
+                        {{-- Editar / Ajustes (sin evento activo) --}}
+                        <a href="{{ route('anfitrion.mis_eventos') }}" class="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-4 rounded-2xl transition-all shadow-md hover:-translate-y-1 active:scale-95">
+                            <span class="text-xl">🛠️</span> Ajustes
+                        </a>
+                    @endif
+                </div>
             @endif
         </div>
     </div>

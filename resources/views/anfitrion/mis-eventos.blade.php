@@ -38,13 +38,19 @@
             @foreach($todosMisEventos as $ev)
                 @php
                     $eventoId = $ev['_id'] ?? $ev['id'] ?? $ev['evento']['_id'] ?? $ev['evento']['id'] ?? '';
+                    $tipoRaw = $ev['tipo_evento'] ?? $ev['evento']['tipo_evento'] ?? 'especial';
+                    $tipoLegible = ucwords(str_replace(['_', '-'], ' ', $tipoRaw));
                     $tituloEvento = $ev['titulo']
                         ?? $ev['nombre']
                         ?? $ev['nombre_evento']
                         ?? $ev['nombreEvento']
                         ?? ($ev['evento']['titulo'] ?? null)
                         ?? ($ev['evento']['nombre'] ?? null)
-                        ?? 'Evento sin título';
+                        ?? ($ev['mensajeBienvenida'] ?? null)
+                        ?? ($ev['evento']['mensajeBienvenida'] ?? null)
+                        ?? ($ev['lugar'] ?? null)
+                        ?? ($ev['evento']['lugar'] ?? null)
+                        ?? ($tipoLegible !== 'Especial' ? $tipoLegible : 'Evento sin título');
                 @endphp
 
                 <div class="h-full bg-white rounded-[2rem] shadow-sm border-2 border-slate-100 hover:border-indigo-400 hover:shadow-xl transition-all group flex flex-col justify-between p-6 hover:-translate-y-1">

@@ -7,6 +7,18 @@
 @endphp
 
 <div class="max-w-4xl mx-auto py-4 space-y-8 pb-24">
+
+    @if(session('error'))
+        <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    @if(session('success'))
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm font-bold">
+            {{ session('success') }}
+        </div>
+    @endif
     
     <header class="bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200/60 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -18,7 +30,7 @@
         </span>
     </header>
 
-    <form action="{{ route('anfitrion.event.update', $id) }}" method="POST" class="space-y-8">
+    <form action="{{ route('anfitrion.events.update', $id) }}" method="POST" class="space-y-8">
         @csrf
         @method('PUT')
 
@@ -109,13 +121,18 @@
                     <input type="text" name="direccion" required value="{{ $evento['direccion'] ?? '' }}" 
                            class="w-full px-5 py-4 border border-slate-200 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 transition-all bg-slate-50 text-base font-medium">
                 </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Mensaje de Bienvenida</label>
+                    <textarea name="mensaje_bienvenida" rows="2"
+                              class="w-full px-5 py-4 border border-slate-200 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 transition-all bg-slate-50 text-base font-medium">{{ $evento['mensajeBienvenida'] ?? ($evento['mensaje_bienvenida'] ?? '') }}</textarea>
+                </div>
             </div>
         </div>
 
         {{-- ========================================== --}}
         {{-- SECCIÓN CONDICIONAL DEL BEBÉ               --}}
         {{-- ========================================== --}}
-        @if($tipo === 'baby_shower')
+        @if(in_array($tipo, ['babyshower', 'baby_shower']))
             <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 md:p-8 rounded-[2rem] border border-blue-100 shadow-sm space-y-6">
                 <h2 class="text-lg font-bold text-blue-900 flex items-center gap-2 mb-2">
                     🍼 Detalles del Bebé
