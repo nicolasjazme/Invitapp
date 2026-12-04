@@ -24,7 +24,7 @@
         ];
         $modulosActivos = $plantillas[$tipoEvento] ?? ['regalos'];
     }
-    $mostrarRegalos = in_array('regalos', $modulosActivos) || in_array($tipoEvento, ['baby_shower', 'babyshower', 'matrimonio']);
+    $mostrarRegalos = in_array('regalos', $modulosActivos);
 @endphp
 <body class="bg-gradient-to-br {{ $estiloTema['bg_gradient'] ?? 'from-slate-100 to-slate-200' }} min-h-screen flex flex-col items-center justify-center py-10 px-4 font-sans antialiased space-y-6">
 
@@ -85,8 +85,19 @@
                     </div>
                     <h3 class="text-lg font-black text-green-600 mb-1">¡Asistencia Confirmada! ✅</h3>
                     <p class="text-xs text-slate-500">Toma una captura de pantalla de este código QR. Te lo pediremos en la entrada.</p>
+                    @if(session('correo_invitado'))
+                        <p class="text-[11px] text-slate-400 mt-2">
+                            Registro asociado a: <strong class="text-slate-600">{{ session('correo_invitado') }}</strong>
+                        </p>
+                    @endif
                 </div>
-            @else
+            @elseif(session('success'))
+                <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-4">
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if(!session('ticket_generado'))
                 <!-- VISTA 1: FORMULARIO DE CONFIRMACIÓN -->
                 <div id="rsvp-section">
                     <h3 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wider">Confirma tu asistencia</h3>

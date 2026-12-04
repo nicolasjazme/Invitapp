@@ -15,27 +15,27 @@ class HostController extends Controller
     /**
      * Panel de control principal del Anfitrión / Organizador
      */
-  public function index()
-{
-    // 1. Verificamos si hay un evento activo en la sesión
-    $eventoActivo = Session::get('evento_activo');
+    public function index()
+    {
+        // 1. Verificamos si hay un evento activo en la sesión
+        $eventoActivo = Session::get('evento_activo');
 
-    // 2. Si NO hay evento activo, lo mandamos a la pantalla de elegir tarjeta
-    if (!$eventoActivo) {
-        return redirect()->route('anfitrion.mis_eventos');
+        // 2. Si NO hay evento activo, lo mandamos a la pantalla de elegir tarjeta
+        if (!$eventoActivo) {
+            return redirect()->route('anfitrion.mis_eventos');
+        }
+
+        // 3. Si SÍ hay un evento activo (ya hizo clic en una tarjeta), le mostramos el Dashboard
+        // Aquí puedes simular las métricas o pedir las reales al backend en Node
+        $metricas = [
+            'total_invitados' => count($eventoActivo['invitados'] ?? []),
+            'confirmados' => collect($eventoActivo['invitados'] ?? [])->where('estadoConfirmacion', 'confirmado')->count(),
+            'pendientes' => collect($eventoActivo['invitados'] ?? [])->where('estadoConfirmacion', 'pendiente')->count(),
+        ];
+
+        // Carga la vista resources/views/anfitrion/index.blade.php
+        return view('anfitrion.index', compact('eventoActivo', 'metricas'));
     }
-
-    // 3. Si SÍ hay un evento activo (ya hizo clic en una tarjeta), le mostramos el Dashboard
-    // Aquí puedes simular las métricas o pedir las reales al backend en Node
-    $metricas = [
-        'total_invitados' => count($eventoActivo['invitados'] ?? []),
-        'confirmados' => collect($eventoActivo['invitados'] ?? [])->where('estadoConfirmacion', 'confirmado')->count(),
-        'pendientes' => collect($eventoActivo['invitados'] ?? [])->where('estadoConfirmacion', 'pendiente')->count(),
-    ];
-
-    // Carga la vista resources/views/anfitrion/index.blade.php
-    return view('anfitrion.index', compact('eventoActivo', 'metricas'));
-}
 
     /**
      * Muestra la vista de gestión de invitados del anfitrión
@@ -78,44 +78,44 @@ class HostController extends Controller
      * Agrega un invitado manualmente
      */
     public function invitadosStore(Request $request)
-{
-    $request->validate([
-        'nombre' => 'required|string|max:120',
-        'correo' => 'nullable|email|max:150',
-    ], [
-        'nombre.required' => 'El nombre del invitado es obligatorio.',
-        'correo.email' => 'Ingresa un correo electrónico válido.',
-    ]);
+    {
+        $request->validate([
+            'nombre' => 'required|string|max:120',
+            'correo' => 'nullable|email|max:150',
+        ], [
+            'nombre.required' => 'El nombre del invitado es obligatorio.',
+            'correo.email' => 'Ingresa un correo electrónico válido.',
+        ]);
 
-    $token = Session::get('token_jwt');
-    $eventoActivo = Session::get('evento_activo') ?? [];
-    $eventoId = $eventoActivo['_id'] ?? $eventoActivo['id'] ?? $request->input('evento_id');
+        $token = Session::get('token_jwt');
+        $eventoActivo = Session::get('evento_activo') ?? [];
+        $eventoId = $eventoActivo['_id'] ?? $eventoActivo['id'] ?? $request->input('evento_id');
 
-    if (empty($eventoId)) {
-        return back()->with('error', 'No hay un evento activo en la sesión para registrar invitados.');
+        if (empty($eventoId)) {
+            return back()->with('error', 'No hay un evento activo en la sesión para registrar invitados.');
+        }
+
+        $datos = [
+            'nombre' => trim($request->input('nombre')),
+            'correo' => $request->filled('correo') ? trim($request->input('correo')) : null,
+            'eventoId' => $eventoId,
+        ];
+
+        $response = Http::withToken($token)
+            ->acceptJson()
+            ->post("{$this->backendUrl}/eventos/{$eventoId}/invitados", $datos);
+
+        if ($response->successful()) {
+            return back()->with('success', '¡Invitado registrado con éxito!');
+        }
+
+        $mensajeError = $response->json('mensaje')
+            ?? $response->json('message')
+            ?? $response->json('error')
+            ?? "Error al guardar invitado (HTTP {$response->status()}).";
+
+        return back()->with('error', $mensajeError);
     }
-
-    $datos = [
-        'nombre' => trim($request->input('nombre')),
-        'correo' => $request->filled('correo') ? trim($request->input('correo')) : null,
-        'eventoId' => $eventoId,
-    ];
-
-    $response = Http::withToken($token)
-        ->acceptJson()
-        ->post("{$this->backendUrl}/eventos/{$eventoId}/invitados", $datos);
-
-    if ($response->successful()) {
-        return back()->with('success', '¡Invitado registrado con éxito!');
-    }
-
-    $mensajeError = $response->json('mensaje')
-        ?? $response->json('message')
-        ?? $response->json('error')
-        ?? "Error al guardar invitado (HTTP {$response->status()}).";
-
-    return back()->with('error', $mensajeError);
-}
 
     /**
      * Edita datos o estado de confirmación del invitado
@@ -225,47 +225,48 @@ class HostController extends Controller
      * Registrar respuesta de asistencia pública desde la Landing
      */
     public function registrarAsistencia(Request $request)
-{
-    $request->validate([
-        'evento_id' => 'required',
-        'nombre' => 'required|string',
-        'correo' => 'required|email',
-        'estadoConfirmacion' => 'required|in:confirmado,rechazado'
-    ]);
+    {
+        $request->validate([
+            'evento_id' => 'required',
+            'nombre' => 'required|string',
+            'correo' => 'required|email',
+            'estadoConfirmacion' => 'required|in:confirmado,rechazado'
+        ]);
 
-    $datosInvitado = [
-        'nombre' => $request->nombre,
-        'correo' => $request->correo,
-        'estadoConfirmacion' => $request->estadoConfirmacion
-    ];
+        $datosInvitado = [
+            'nombre' => $request->nombre,
+            'correo' => $request->correo,
+            'estadoConfirmacion' => $request->estadoConfirmacion
+        ];
 
-    try {
-        // Le enviamos el invitado a la ruta que ya tiene lista tu backend Node.js
-        // (Nota: Como es una ruta pública, el backend debería tener un endpoint público para agregar invitados,
-        // o Laravel debe usar un Token de administrador del sistema para insertarlo).
-        $response = Http::timeout(5)->post("http://localhost:3000/api/eventos/publico/{$request->evento_id}/registro", $datosInvitado);
+        try {
+            // Le enviamos el invitado a la ruta que ya tiene lista tu backend Node.js
+            // (Nota: Como es una ruta pública, el backend debería tener un endpoint público para agregar invitados,
+            // o Laravel debe usar un Token de administrador del sistema para insertarlo).
+            $response = Http::timeout(5)->post("http://localhost:3000/api/eventos/publico/{$request->evento_id}/registro", $datosInvitado);
 
-        if ($response->successful()) {
-            if ($request->estadoConfirmacion === 'confirmado') {
-                // Creamos una cadena única para el QR (Ej: email + ID_evento)
-                $qrData = $request->correo . '|' . $request->evento_id;
-                
-                // Retornamos a la misma vista, pero activando la pantalla del QR
-                return back()->with([
-                    'ticket_generado' => true,
-                    'qr_data' => urlencode($qrData)
-                ]);
-            } else {
-                // Si dijo que no asiste, le mostramos un mensaje de despedida
-                return back()->with('error', 'Lamentamos que no puedas asistir. ¡Gracias por avisar!');
+            if ($response->successful()) {
+                if ($request->estadoConfirmacion === 'confirmado') {
+                    // Creamos una cadena única para el QR (Ej: email + ID_evento)
+                    $qrData = $request->correo . '|' . $request->evento_id;
+                    
+                    // Retornamos a la misma vista, pero activando la pantalla del QR
+                    return back()->with([
+                        'ticket_generado' => true,
+                        'qr_data' => urlencode($qrData),
+                        'correo_invitado' => $request->correo
+                    ]);
+                } else {
+                    // Si dijo que no asiste, le mostramos un mensaje de despedida
+                    return back()->with('error', 'Lamentamos que no puedas asistir. ¡Gracias por avisar!');
+                }
             }
-        }
 
-        return back()->with('error', 'No pudimos registrar tu asistencia. Intenta nuevamente.');
-    } catch (\Exception $e) {
-        return back()->with('error', 'Error de conexión con el servidor.');
+            return back()->with('error', 'No pudimos registrar tu asistencia. Intenta nuevamente.');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Error de conexión con el servidor.');
+        }
     }
-}
 
     /**
      * Webhook de sincronización de estados emitidos por Node.js
@@ -321,7 +322,7 @@ class HostController extends Controller
     /**
      * Muestra la lista de todos los eventos del anfitrión
      */
-public function misEventos()
+    public function misEventos()
     {
         $token = Session::get('token_jwt');
         
